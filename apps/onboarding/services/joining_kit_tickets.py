@@ -282,11 +282,25 @@
 #         results.append(ticket_record)
 
 #     return results
-
 from django.db import transaction
 
 from ai.tools.ticketing.ticketing_tool import TicketingTool
 from apps.onboarding.models import JoiningKitTicket
+
+
+# SEP form rules (same as the chatbot flow in ai/agent/workflow.py):
+# - IT Department tickets (Service Request type 55 / Incident type 56)
+#   require Mail_Id and Phone_Number.
+# - HR Department Service Requests (type 52) require Urgency.
+CONTACT_REQUIRED_DEPARTMENTS = {"IT Department"}
+URGENCY_REQUIRED_DEPARTMENTS = {"HR Department"}
+
+URGENCY_OPTIONS = [
+    "High - Work is completely blocked",
+    "Medium\t- Work is significantly hindered",
+    "Low - Work can continue with limitations",
+]
+DEFAULT_URGENCY = URGENCY_OPTIONS[1]
 
 
 ASSET_TICKET_MAPPING = {
@@ -429,6 +443,19 @@ def build_ticket_previews(kit_request):
                 f"{kit_request.joinee.full_name} "
                 f"({kit_request.joinee.employee_code})"
             ),
+            # Contact details sent to SEP for IT tickets.
+            "contact_email": (kit_request.manager_email or "").strip(),
+            "contact_phone": "",
+            "needs_contact": (
+                mapping.get("department", "")
+                in CONTACT_REQUIRED_DEPARTMENTS
+            ),
+            # Urgency sent to SEP for HR tickets.
+            "urgency": DEFAULT_URGENCY,
+            "needs_urgency": (
+                mapping.get("department", "")
+                in URGENCY_REQUIRED_DEPARTMENTS
+            ),
             "already_created": bool(
                 existing and existing.creation_status == "created"
             ),
@@ -473,6 +500,9 @@ def create_joining_kit_tickets(
             "request_type",
             "target_date",
             "business_justification",
+            "contact_email",
+            "contact_phone",
+            "urgency",
         }
 
         for field in allowed_fields:
@@ -531,11 +561,21 @@ def create_joining_kit_tickets(
                 if not mapping.get(field)
             ]
 
+            if mapping["department"] in CONTACT_REQUIRED_DEPARTMENTS:
+                if not mapping.get("contact_email"):
+                    missing.append("contact email")
+                if not mapping.get("contact_phone"):
+                    missing.append("contact phone")
+
             if missing:
                 raise ValueError(
                     "Please complete these ticket fields: "
                     + ", ".join(missing)
                 )
+
+            urgency = None
+            if mapping["department"] in URGENCY_REQUIRED_DEPARTMENTS:
+                urgency = mapping.get("urgency") or DEFAULT_URGENCY
 
             response = tool.create_ticket(
                 department=mapping["department"],
@@ -551,6 +591,9 @@ def create_joining_kit_tickets(
                 business_justification=(
                     mapping.get("business_justification") or ""
                 ),
+                email=mapping.get("contact_email") or None,
+                phone=mapping.get("contact_phone") or None,
+                urgency=urgency,
             )
 
             if not isinstance(response, dict):

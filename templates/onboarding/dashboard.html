@@ -1,4 +1,369 @@
+{% extends "onboarding/base_onboarding.html" %}
 
+{% block title %}Asset Request Management{% endblock %}
+{% block workspace %}HR Operations{% endblock %}
+
+{% block content %}
+
+<section class="ob-hero ob-reveal">
+    <div>
+        <div class="ob-eyebrow">HR Operations · Onboarding</div>
+        <h1>Asset Request Management</h1>
+        <p>
+            Add new joiners, record their PeopleStrong E-Code and send the
+            asset form to the reporting manager in one click.
+        </p>
+    </div>
+
+    <div class="ob-hero__actions">
+        <a class="ob-btn ob-btn--ghost" href="{% url 'onboarding:export_excel' %}" data-jelly>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span>Export Excel</span>
+        </a>
+        <button class="ob-btn" type="button" data-collapse-toggle="addEmployee" aria-expanded="false" aria-controls="addEmployee">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add Test Employee</span>
+        </button>
+    </div>
+</section>
+
+<section class="ob-stats">
+    <div class="ob-stat ob-reveal">
+        <div class="ob-stat__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M16 3.1a4 4 0 0 1 0 7.8M22 21v-1a6 6 0 0 0-4-5.6"/></svg>
+        </div>
+        <div class="ob-stat__num" data-count="{{ total }}">{{ total }}</div>
+        <div class="ob-stat__label">Employee records</div>
+    </div>
+
+    <div class="ob-stat ob-stat--violet ob-reveal">
+        <div class="ob-stat__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>
+        </div>
+        <div class="ob-stat__num" data-count="{{ requests_sent }}">{{ requests_sent }}</div>
+        <div class="ob-stat__label">Asset forms sent</div>
+    </div>
+
+    <div class="ob-stat ob-stat--amber ob-reveal">
+        <div class="ob-stat__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </div>
+        <div class="ob-stat__num" data-count="{{ awaiting_manager }}">{{ awaiting_manager }}</div>
+        <div class="ob-stat__label">Awaiting manager</div>
+    </div>
+
+    <div class="ob-stat ob-stat--green ob-reveal">
+        <div class="ob-stat__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
+        </div>
+        <div class="ob-stat__num" data-count="{{ submitted }}">{{ submitted }}</div>
+        <div class="ob-stat__label">Submitted by manager</div>
+    </div>
+</section>
+
+<!-- Add employee (collapsible) -->
+<div class="ob-collapse" id="addEmployee">
+    <div>
+        <section class="ob-card">
+            <div class="ob-card__head">
+                <div class="ob-card__title">
+                    <span class="ob-icon-badge ob-icon-badge--red">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M19 8v6M22 11h-6"/></svg>
+                    </span>
+                    <div>
+                        <h2>Add Test Employee</h2>
+                        <p>Manual record until the PeopleStrong employee API is connected. Level &amp; grade drive the recommended assets.</p>
+                    </div>
+                </div>
+                <button class="ob-btn ob-btn--ghost ob-btn--sm" type="button" data-collapse-toggle="addEmployee" aria-expanded="false">
+                    <svg class="ob-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    <span>Close</span>
+                </button>
+            </div>
+
+            <form method="post" action="{% url 'onboarding:add_joinee' %}">
+                {% csrf_token %}
+
+                <div class="ob-form-grid">
+                    <div class="ob-field">
+                        <label class="ob-label" for="full_name">Employee name<span class="ob-required">*</span></label>
+                        <input class="ob-input" id="full_name" name="full_name" required autocomplete="off" placeholder="e.g. Rohan Sharma">
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="employee_code">Employee Code (E-Code)</label>
+                        <input class="ob-input" id="employee_code" name="employee_code" placeholder="Enter generated E-Code" autocomplete="off">
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="personal_email">Personal / Work email</label>
+                        <input class="ob-input" id="personal_email" name="personal_email" type="email" placeholder="name@example.com">
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="phone">Phone</label>
+                        <input class="ob-input" id="phone" name="phone" type="tel" placeholder="+91">
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="designation">Designation</label>
+                        <input class="ob-input" id="designation" name="designation" placeholder="e.g. Senior Executive">
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="department">Department</label>
+                        <input class="ob-input" id="department" name="department" list="departmentList" placeholder="e.g. INFORMATION TECHNOLOGY">
+                        <datalist id="departmentList">
+                            <option value="ADMINISTRATION"></option>
+                            <option value="BUSINESS DEVELOPMENT"></option>
+                            <option value="CORPORATE PROCUREMENT"></option>
+                            <option value="DATA ANALYTICS"></option>
+                            <option value="DESIGN"></option>
+                            <option value="DISPATCH"></option>
+                            <option value="ENGINEERING"></option>
+                            <option value="ENVIRONMENT HEALTH & SAFETY"></option>
+                            <option value="FINANCE/ACCOUNTS"></option>
+                            <option value="HUMAN RESOURCE"></option>
+                            <option value="INFORMATION TECHNOLOGY"></option>
+                            <option value="LEGAL"></option>
+                            <option value="LOGISTIC"></option>
+                            <option value="OPERATIONS"></option>
+                            <option value="PROCUREMENT"></option>
+                            <option value="PRODUCTION"></option>
+                            <option value="PRODUCTION PLANNING & CONTROL"></option>
+                            <option value="QUALITY CONTROL"></option>
+                            <option value="RESEARCH DEVELOPMENT"></option>
+                            <option value="SALES & MARKETING"></option>
+                            <option value="STORES"></option>
+                            <option value="SUPPLY CHAIN MANAGEMENT"></option>
+                        </datalist>
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="level">Level</label>
+                        <select class="ob-select" id="level" name="level">
+                            <option value="">Select level</option>
+                            <option value="L2">L2</option>
+                            <option value="L3">L3</option>
+                            <option value="L4">L4</option>
+                            <option value="L5">L5</option>
+                            <option value="L6">L6</option>
+                        </select>
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="grade">Grade</label>
+                        <select class="ob-select" id="grade" name="grade">
+                            <option value="">Select grade</option>
+                            <option value="B1">B1</option>
+                            <option value="B2">B2</option>
+                            <option value="B3">B3</option>
+                            <option value="C1">C1</option>
+                            <option value="C2">C2</option>
+                            <option value="C3">C3</option>
+                            <option value="D1">D1</option>
+                            <option value="D2">D2</option>
+                            <option value="D3">D3</option>
+                            <option value="E1">E1</option>
+                            <option value="E2">E2</option>
+                            <option value="E3">E3</option>
+                            <option value="F1">F1</option>
+                            <option value="F2">F2</option>
+                            <option value="F3">F3</option>
+                        </select>
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="plant_location">Plant / Location</label>
+                        <input class="ob-input" id="plant_location" name="plant_location" placeholder="e.g. VGPL">
+                    </div>
+
+                    <div class="ob-field">
+                        <label class="ob-label" for="joining_date">Expected joining date</label>
+                        <input class="ob-input" id="joining_date" name="joining_date" type="date">
+                    </div>
+                </div>
+
+                <div class="ob-form-actions">
+                    <button class="ob-btn ob-btn--lg" type="submit">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <span>Add Employee</span>
+                    </button>
+                    <span class="ob-hint">Tip: add the E-Code now to send the asset form straight away.</span>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>
+
+<!-- Employee list -->
+<section class="ob-card ob-reveal" data-list-scope>
+    <div class="ob-card__head">
+        <div class="ob-card__title">
+            <span class="ob-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 15h3"/></svg>
+            </span>
+            <div>
+                <h2>Employee Asset Requests</h2>
+                <p>Search employees, save E-Codes and send asset forms to managers.</p>
+            </div>
+        </div>
+        <span class="ob-pill ob-pill--violet">Manual test records</span>
+    </div>
+
+    <div class="ob-toolbar">
+        <label class="ob-search">
+            <span class="ob-sr-only">Search employees</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input class="ob-input" type="search" data-list-search
+                   placeholder="Search name, E-Code, department, designation…">
+        </label>
+
+        <div class="ob-filters" role="group" aria-label="Filter by stage">
+            <button class="ob-filter is-active" type="button" data-list-filter="all" aria-pressed="true">
+                All <span class="ob-filter__count" data-count-for="all">{{ total }}</span>
+            </button>
+            <button class="ob-filter" type="button" data-list-filter="needs_code" aria-pressed="false">
+                Needs E-Code <span class="ob-filter__count" data-count-for="needs_code">0</span>
+            </button>
+            <button class="ob-filter" type="button" data-list-filter="ready" aria-pressed="false">
+                Ready to send <span class="ob-filter__count" data-count-for="ready">0</span>
+            </button>
+            <button class="ob-filter" type="button" data-list-filter="pending" aria-pressed="false">
+                With manager <span class="ob-filter__count" data-count-for="pending">0</span>
+            </button>
+            <button class="ob-filter" type="button" data-list-filter="done" aria-pressed="false">
+                Submitted <span class="ob-filter__count" data-count-for="done">0</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="ob-table-wrap">
+        <table class="ob-table">
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Role</th>
+                    <th>Level / Grade</th>
+                    <th>Location</th>
+                    <th>Joining</th>
+                    <th>E-Code</th>
+                    <th>Asset form</th>
+                </tr>
+            </thead>
+
+            <tbody data-list>
+            {% for joinee in joinees %}
+                <tr data-item
+                    data-state="{% if joinee.latest_kit_request %}{% if joinee.latest_kit_request.status == 'pending' %}pending{% else %}done{% endif %}{% elif joinee.employee_code %}ready{% else %}needs_code{% endif %}"
+                    data-search="{{ joinee.full_name|lower }} {{ joinee.designation|lower }} {{ joinee.department|lower }} {{ joinee.plant_location|lower }} {{ joinee.employee_code|lower }} {{ joinee.level|lower }} {{ joinee.grade|lower }} {{ joinee.personal_email|lower }}">
+
+                    <td class="ob-td-main">
+                        <div class="ob-person">
+                            <span class="ob-avatar" data-avatar="{{ joinee.full_name }}"></span>
+                            <div style="min-width:0">
+                                <a class="ob-person__name" href="{% url 'onboarding:joinee_detail' joinee.id %}">{{ joinee.full_name }}</a>
+                                <div class="ob-person__sub">{{ joinee.personal_email|default:"No email added" }}</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td data-label="Role">
+                        <div style="font-weight:700">{{ joinee.designation|default:"—" }}</div>
+                        <div class="ob-muted ob-small">{{ joinee.department|default:"No department" }}</div>
+                    </td>
+
+                    <td data-label="Level / Grade">
+                        {% if joinee.level or joinee.grade %}
+                            <div class="ob-tags">
+                                {% if joinee.level %}<span class="ob-tag"><b>{{ joinee.level }}</b></span>{% endif %}
+                                {% if joinee.grade %}<span class="ob-tag"><b>{{ joinee.grade }}</b></span>{% endif %}
+                            </div>
+                        {% else %}—{% endif %}
+                    </td>
+
+                    <td data-label="Location">{{ joinee.plant_location|default:"—" }}</td>
+
+                    <td data-label="Joining">{{ joinee.joining_date|date:"d M Y"|default:"—" }}</td>
+
+                    <td data-label="E-Code">
+                        {% if joinee.employee_code %}
+                            <span class="ob-code">{{ joinee.employee_code }}</span>
+                        {% else %}
+                            <span class="ob-pill ob-pill--amber">Not entered</span>
+                        {% endif %}
+                    </td>
+
+                    <td data-label="Asset form">
+                        <div class="ob-row-action">
+                        {% if joinee.latest_kit_request %}
+                            <a class="ob-btn ob-btn--sm {% if joinee.latest_kit_request.status != 'pending' %}ob-btn--ghost{% endif %}"
+                               href="{% url 'onboarding:joining_kit_detail' joinee.latest_kit_request.id %}">
+                                {% if joinee.latest_kit_request.status == "pending" %}Open Request{% else %}View Request{% endif %}
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                            </a>
+                            <span class="ob-pill ob-pill--{{ joinee.latest_kit_request.status }}">
+                                {{ joinee.latest_kit_request.get_status_display }}
+                            </span>
+
+                        {% elif joinee.employee_code %}
+                            <form class="ob-inline-form" method="post"
+                                  action="{% url 'onboarding:create_joining_kit_request' joinee.id %}"
+                                  data-confirm="The asset form for {{ joinee.full_name }} will be sent to the reporting manager for asset selection."
+                                  data-confirm-title="Send asset form?"
+                                  data-confirm-ok="Send to manager">
+                                {% csrf_token %}
+                                <input type="hidden" name="trigger_joining_kit" value="yes">
+                                <button class="ob-btn ob-btn--sm ob-btn--red" type="submit">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>
+                                    <span>Send Asset Form</span>
+                                </button>
+                            </form>
+
+                        {% else %}
+                            <form class="ob-inline-form" method="post"
+                                  action="{% url 'onboarding:update_employee_code' joinee.id %}">
+                                {% csrf_token %}
+                                <input class="ob-input" name="employee_code" aria-label="Employee Code for {{ joinee.full_name }}"
+                                       placeholder="Enter E-Code" required autocomplete="off">
+                                <button class="ob-btn ob-btn--sm ob-btn--soft" type="submit">Save</button>
+                            </form>
+                        {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <div class="ob-empty">
+                            <div class="ob-empty__art">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M19 8v6M22 11h-6"/></svg>
+                            </div>
+                            <h3>No employee records yet</h3>
+                            <p>Add a test employee to begin the onboarding flow.</p>
+                            <div class="ob-form-actions" style="justify-content:center">
+                                <button class="ob-btn" type="button" data-collapse-toggle="addEmployee" aria-expanded="false">Add Test Employee</button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="ob-empty" data-list-empty hidden>
+        <div class="ob-empty__art">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
+        <h3>No matching employees</h3>
+        <p>Try a different search term or filter.</p>
+    </div>
+</section>
+
+{% endblock %}
+
+<!-- 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -464,4 +829,4 @@
     });
 </script>
 </body>
-</html>
+</html> -->

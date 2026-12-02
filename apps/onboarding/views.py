@@ -707,6 +707,191 @@ def joining_kit_detail(request, request_id):
     )
 
 
+# @login_required
+# def create_joining_kit_tickets_view(request, request_id):
+#     """
+#     GET: show editable ticket review cards on the same Joining Kit page.
+#     POST: validate reviewed fields and create SEP tickets.
+#     """
+#     from django.contrib import messages
+
+#     joining_kit_request = get_object_or_404(
+#         JoiningKitRequest.objects.select_related(
+#             "joinee",
+#             "requested_by",
+#         ).prefetch_related("generated_tickets"),
+#         pk=request_id,
+#     )
+
+#     require_assigned_manager(request.user, joining_kit_request)
+
+#     # if joining_kit_request.status not in ("submitted", "in_progress"):
+#     if joining_kit_request.status != "pending":
+#         raise PermissionDenied(
+#             "Complete the asset selection before reviewing tickets."
+#         )
+
+#     if not joining_kit_request.selected_assets:
+#         messages.error(
+#             request,
+#             "No selected assets were found for this request.",
+#         )
+#         return redirect(
+#             "onboarding:joining_kit_detail",
+#             request_id=joining_kit_request.pk,
+#         )
+
+#     previews = build_ticket_previews(joining_kit_request)
+
+#     if request.method == "GET":
+#         return render(
+#             request,
+#             "onboarding/joining_kit_detail.html",
+#             {
+#                 "joining_kit_request": joining_kit_request,
+#                 "asset_options": ASSET_OPTIONS,
+#                 "recommended_assets": get_recommended_assets(
+#                     joining_kit_request.joinee
+#                 ),
+#                 "can_edit": False,
+#                 "is_hr_view": False,
+#                 "generated_tickets": list(
+#                     joining_kit_request.generated_tickets.all()
+#                 ),
+#                 "can_create_tickets": True,
+#                 "show_ticket_review": True,
+#                 "ticket_previews": previews,
+#             },
+#         )
+
+#     if request.method != "POST":
+#         return HttpResponse(status=405)
+
+#     # Build the submitted, editable fields per asset.
+#     ticket_overrides = {}
+
+#     required_fields = (
+#         "department",
+#         "category",
+#         "subcategory",
+#         "description",
+#         "location",
+#         "priority",
+#         "request_type",
+#         "target_date",
+#         "business_justification",
+#     )
+
+#     for preview in previews:
+#         asset_key = preview["asset_key"]
+
+#         # A successful ticket must never be recreated or edited here.
+#         if preview["already_created"]:
+#             continue
+
+#         ticket_overrides[asset_key] = {
+#             field: request.POST.get(
+#                 f"{asset_key}__{field}", ""
+#             ).strip()
+#             for field in required_fields
+#         }
+
+#         missing = [
+#             field.replace("_", " ").title()
+#             for field in required_fields[:7]
+#             if not ticket_overrides[asset_key].get(field)
+#         ]
+
+#         if missing:
+#             messages.error(
+#                 request,
+#                 f"{preview['asset_label']}: complete "
+#                 + ", ".join(missing)
+#                 + " before confirming.",
+#             )
+
+#             # Preserve the manager's edited values when showing the form again.
+#             for preview in previews:
+#                 preview.update(
+#                     ticket_overrides.get(preview["asset_key"], {})
+#                 )
+
+#             return render(
+#                 request,
+#                 "onboarding/joining_kit_detail.html",
+#                 {
+#                     "joining_kit_request": joining_kit_request,
+#                     "asset_options": ASSET_OPTIONS,
+#                     "recommended_assets": get_recommended_assets(
+#                         joining_kit_request.joinee
+#                     ),
+#                     "can_edit": False,
+#                     "is_hr_view": False,
+#                     "generated_tickets": list(
+#                         joining_kit_request.generated_tickets.all()
+#                     ),
+#                     "can_create_tickets": True,
+#                     "show_ticket_review": True,
+#                     "ticket_previews": previews,
+#                     "submitted_ticket_overrides": ticket_overrides,
+#                 },
+#                 status=400,
+#             )
+
+#     try:
+#         ticket_results = create_joining_kit_tickets(
+#             joining_kit_request,
+#             ticket_overrides=ticket_overrides,
+#         )
+
+#         created_count = sum(
+#             ticket.creation_status == "created"
+#             for ticket in ticket_results
+#         )
+
+#         failed_count = sum(
+#             ticket.creation_status == "failed"
+#             for ticket in ticket_results
+#         )
+
+#         pending_count = sum(
+#             ticket.creation_status in ("pending", "creating")
+#             for ticket in ticket_results
+#         )
+
+#         # if created_count:
+#         #     joining_kit_request.status = "in_progress"
+#         #     joining_kit_request.save(
+#         #         update_fields=["status", "updated_at"]
+#         #     )
+
+#         if failed_count or pending_count:
+#             messages.warning(
+#                 request,
+#                 f"Ticket processing finished: {created_count} created, "
+#                 f"{failed_count} failed, {pending_count} pending or "
+#                 "requiring investigation. Check ticket statuses before "
+#                 "retrying.",
+#             )
+#         else:
+#             messages.success(
+#                 request,
+#                 f"Successfully created/recorded {created_count} "
+#                 "Service Excellence ticket(s).",
+#             )
+
+#     except Exception:
+#         messages.error(
+#             request,
+#             "Ticket creation could not be completed. Check the server "
+#             "logs and ticket statuses before retrying.",
+#         )
+
+#     return redirect(
+#         "onboarding:joining_kit_detail",
+#         request_id=joining_kit_request.pk,
+#     )
+
 @login_required
 def create_joining_kit_tickets_view(request, request_id):
     """
@@ -714,6 +899,10 @@ def create_joining_kit_tickets_view(request, request_id):
     POST: validate reviewed fields and create SEP tickets.
     """
     from django.contrib import messages
+    from apps.onboarding.services.joining_kit_tickets import (
+        CONTACT_REQUIRED_DEPARTMENTS,
+        URGENCY_OPTIONS,
+    )
 
     joining_kit_request = get_object_or_404(
         JoiningKitRequest.objects.select_related(
@@ -725,7 +914,6 @@ def create_joining_kit_tickets_view(request, request_id):
 
     require_assigned_manager(request.user, joining_kit_request)
 
-    # if joining_kit_request.status not in ("submitted", "in_progress"):
     if joining_kit_request.status != "pending":
         raise PermissionDenied(
             "Complete the asset selection before reviewing tickets."
@@ -743,7 +931,7 @@ def create_joining_kit_tickets_view(request, request_id):
 
     previews = build_ticket_previews(joining_kit_request)
 
-    if request.method == "GET":
+    def render_review(contact_email, contact_phone, status=200, overrides=None):
         return render(
             request,
             "onboarding/joining_kit_detail.html",
@@ -761,13 +949,32 @@ def create_joining_kit_tickets_view(request, request_id):
                 "can_create_tickets": True,
                 "show_ticket_review": True,
                 "ticket_previews": previews,
+                "submitted_ticket_overrides": overrides or {},
+                "contact_email": contact_email,
+                "contact_phone": contact_phone,
+                "urgency_options": URGENCY_OPTIONS,
+                "needs_contact": any(
+                    p["needs_contact"] and not p["already_created"]
+                    for p in previews
+                ),
             },
+            status=status,
+        )
+
+    if request.method == "GET":
+        return render_review(
+            contact_email=joining_kit_request.manager_email,
+            contact_phone="",
         )
 
     if request.method != "POST":
         return HttpResponse(status=405)
 
-    # Build the submitted, editable fields per asset.
+    # One contact email / phone for the whole request (sent to SEP as
+    # Mail_Id and Phone_Number on IT tickets).
+    contact_email = request.POST.get("contact_email", "").strip()
+    contact_phone = request.POST.get("contact_phone", "").strip()
+
     ticket_overrides = {}
 
     required_fields = (
@@ -780,7 +987,10 @@ def create_joining_kit_tickets_view(request, request_id):
         "request_type",
         "target_date",
         "business_justification",
+        "urgency",
     )
+
+    errors = []
 
     for preview in previews:
         asset_key = preview["asset_key"]
@@ -789,54 +999,54 @@ def create_joining_kit_tickets_view(request, request_id):
         if preview["already_created"]:
             continue
 
-        ticket_overrides[asset_key] = {
+        override = {
             field: request.POST.get(
                 f"{asset_key}__{field}", ""
             ).strip()
             for field in required_fields
         }
+        override["contact_email"] = contact_email
+        override["contact_phone"] = contact_phone
+        ticket_overrides[asset_key] = override
 
         missing = [
             field.replace("_", " ").title()
             for field in required_fields[:7]
-            if not ticket_overrides[asset_key].get(field)
+            if not override.get(field)
         ]
 
+        if override["department"] in CONTACT_REQUIRED_DEPARTMENTS:
+            if not contact_email:
+                missing.append("Contact Email")
+            if not contact_phone:
+                missing.append("Contact Phone")
+
         if missing:
-            messages.error(
-                request,
+            errors.append(
                 f"{preview['asset_label']}: complete "
                 + ", ".join(missing)
-                + " before confirming.",
+                + " before confirming."
             )
 
-            # Preserve the manager's edited values when showing the form again.
-            for preview in previews:
-                preview.update(
-                    ticket_overrides.get(preview["asset_key"], {})
+    if errors:
+        for error in errors:
+            messages.error(request, error)
+
+        # Preserve the manager's edited values when showing the form again.
+        for preview in previews:
+            edited = ticket_overrides.get(preview["asset_key"], {})
+            preview.update(edited)
+            if edited:
+                preview["needs_contact"] = (
+                    edited.get("department") in CONTACT_REQUIRED_DEPARTMENTS
                 )
 
-            return render(
-                request,
-                "onboarding/joining_kit_detail.html",
-                {
-                    "joining_kit_request": joining_kit_request,
-                    "asset_options": ASSET_OPTIONS,
-                    "recommended_assets": get_recommended_assets(
-                        joining_kit_request.joinee
-                    ),
-                    "can_edit": False,
-                    "is_hr_view": False,
-                    "generated_tickets": list(
-                        joining_kit_request.generated_tickets.all()
-                    ),
-                    "can_create_tickets": True,
-                    "show_ticket_review": True,
-                    "ticket_previews": previews,
-                    "submitted_ticket_overrides": ticket_overrides,
-                },
-                status=400,
-            )
+        return render_review(
+            contact_email=contact_email,
+            contact_phone=contact_phone,
+            status=400,
+            overrides=ticket_overrides,
+        )
 
     try:
         ticket_results = create_joining_kit_tickets(
@@ -858,12 +1068,6 @@ def create_joining_kit_tickets_view(request, request_id):
             ticket.creation_status in ("pending", "creating")
             for ticket in ticket_results
         )
-
-        # if created_count:
-        #     joining_kit_request.status = "in_progress"
-        #     joining_kit_request.save(
-        #         update_fields=["status", "updated_at"]
-        #     )
 
         if failed_count or pending_count:
             messages.warning(
@@ -1090,4 +1294,101 @@ def submit_joining_kit_request(request, request_id):
     return redirect(
         "onboarding:joining_kit_detail",
         request_id=request_id,
+    )
+
+# =====================================================================
+# Document checklist helpers + update_document view
+# (Missing from views.py: joinee_detail() and export_excel() call
+#  prepare_joinee() / seed_default_documents(), and joinee_detail.html
+#  posts to onboarding:update_document.)
+# =====================================================================
+
+DEFAULT_DOCUMENT_TYPES = [
+    ("Aadhaar Card", "identity"),
+    ("PAN Card", "identity"),
+    ("Passport Size Photograph", "identity"),
+    ("Cancelled Cheque / Bank Passbook", "financial"),
+    ("Previous Employer Salary Slips", "financial"),
+    ("Highest Qualification Certificate", "educational"),
+    ("10th and 12th Marksheets", "educational"),
+    ("Relieving / Experience Letter", "other"),
+    ("Signed Offer Letter", "other"),
+]
+
+
+def seed_default_documents():
+    """Create the standard document types once (safe to call repeatedly)."""
+    for name, category in DEFAULT_DOCUMENT_TYPES:
+        DocumentType.objects.get_or_create(
+            name=name,
+            defaults={"category": category},
+        )
+
+
+def prepare_joinee(joinee):
+    """
+    Make sure the joinee has one checklist row for every active
+    document type. Existing rows and statuses are never changed.
+    """
+    seed_default_documents()
+
+    existing_type_ids = set(
+        joinee.documents.values_list("document_type_id", flat=True)
+    )
+
+    missing_rows = [
+        JoineeDocument(joinee=joinee, document_type=document_type)
+        for document_type in DocumentType.objects.filter(is_active=True)
+        if document_type.pk not in existing_type_ids
+    ]
+
+    if missing_rows:
+        JoineeDocument.objects.bulk_create(
+            missing_rows,
+            ignore_conflicts=True,
+        )
+
+    return joinee
+
+
+@login_required
+@require_POST
+def update_document(request, document_id):
+    from django.contrib import messages
+
+    require_hr(request.user)
+
+    document = get_object_or_404(
+        JoineeDocument.objects.select_related("joinee", "document_type"),
+        pk=document_id,
+    )
+
+    status = request.POST.get("status", "").strip()
+    valid_statuses = {
+        value for value, label in JoineeDocument.STATUS_CHOICES
+    }
+
+    if status not in valid_statuses:
+        messages.error(request, "Please choose a valid document status.")
+        return redirect(
+            "onboarding:joinee_detail",
+            joinee_id=document.joinee_id,
+        )
+
+    document.status = status
+    document.remarks = request.POST.get("remarks", "").strip()[:500]
+    document.updated_by = request.user
+    document.save(
+        update_fields=["status", "remarks", "updated_by", "updated_at"]
+    )
+
+    messages.success(
+        request,
+        f"{document.document_type.name} marked as "
+        f"{document.get_status_display()}.",
+    )
+
+    return redirect(
+        "onboarding:joinee_detail",
+        joinee_id=document.joinee_id,
     )

@@ -1,0 +1,68 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" class="ob-no-js">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>{% block title %}Onboarding{% endblock %} | Vishakha AI</title>
+
+    <link rel="icon" type="image/x-icon" href="{% static 'images/FavIcons/favicon.ico' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/FavIcons/favicon-32x32.png' %}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+
+    <link rel="stylesheet" href="{% static 'css/onboarding.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="ob">
+<div class="ob-bg" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<header class="ob-topbar">
+    <div class="ob-topbar__inner">
+        <a class="ob-brand" href="{% url 'onboarding:dashboard' %}">
+            <span class="ob-brand__logo">
+                <img src="{% static 'images/vishakha-logo-logo only.png' %}" alt="" onerror="this.hidden=true">
+            </span>
+            <span class="ob-brand__text">
+                <strong>Vishakha AI</strong>
+                <small>{% block workspace %}Onboarding{% endblock %}</small>
+            </span>
+        </a>
+
+        <span class="ob-topbar__spacer"></span>
+
+        <a class="ob-btn ob-btn--ghost ob-btn--sm" href="/" title="Back to Vishakha AI">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+            <span>Vishakha AI</span>
+        </a>
+
+        {% if request.user.is_authenticated %}
+            <span class="ob-role" title="{{ request.user.email }}">
+                <span class="ob-avatar" data-avatar="{{ request.user.get_full_name|default:request.user.email }}"></span>
+                <span>{{ request.user.email }}</span>
+            </span>
+        {% endif %}
+    </div>
+</header>
+
+{% if messages %}
+    <div class="ob-toasts" aria-live="polite">
+        {% for message in messages %}
+            <div class="ob-toast" data-tags="{{ message.tags }}">
+                <div class="ob-toast__msg">{{ message }}</div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<main class="ob-container {% block container_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+</main>
+
+<script src="{% static 'js/onboarding.js' %}" defer></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,4 +1,208 @@
+{% extends "onboarding/base_onboarding.html" %}
 
+{% block title %}{{ joinee.full_name }}{% endblock %}
+{% block workspace %}HR Operations{% endblock %}
+
+{% block content %}
+
+<a class="ob-back" href="{% url 'onboarding:dashboard' %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    Back to Employee Records
+</a>
+
+<!-- ============================ Profile ============================ -->
+<section class="ob-card ob-profile ob-reveal">
+    <span class="ob-avatar ob-avatar--xl" data-avatar="{{ joinee.full_name }}"></span>
+
+    <div class="ob-profile__main" style="margin-top:22px">
+        <div class="ob-eyebrow" style="margin-bottom:4px">New Joiner</div>
+        <h1>{{ joinee.full_name }}</h1>
+        <div class="ob-profile__meta">
+            {% if joinee.employee_code %}
+                <span class="ob-code">{{ joinee.employee_code }}</span>
+            {% else %}
+                <span class="ob-pill ob-pill--amber">E-Code pending</span>
+            {% endif %}
+            <span class="ob-muted ob-small">Ref {{ joinee.onboarding_reference|stringformat:"s"|slice:":8" }}…</span>
+        </div>
+    </div>
+
+    <div class="ob-profile__side">
+        <span class="ob-pill ob-pill--blue">{{ joinee.get_status_display }}</span>
+        <span class="ob-muted ob-small">Added {{ joinee.created_at|date:"d M Y" }}</span>
+    </div>
+
+    <div class="ob-facts">
+        <div class="ob-fact"><div class="ob-fact__k">Designation</div><div class="ob-fact__v">{{ joinee.designation|default:"—" }}</div></div>
+        <div class="ob-fact"><div class="ob-fact__k">Department</div><div class="ob-fact__v">{{ joinee.department|default:"—" }}</div></div>
+        <div class="ob-fact"><div class="ob-fact__k">Level · Grade</div><div class="ob-fact__v">{{ joinee.level|default:"—" }} · {{ joinee.grade|default:"—" }}</div></div>
+        <div class="ob-fact"><div class="ob-fact__k">Plant / Location</div><div class="ob-fact__v">{{ joinee.plant_location|default:"—" }}</div></div>
+        <div class="ob-fact"><div class="ob-fact__k">Email</div><div class="ob-fact__v">{{ joinee.personal_email|default:"—" }}</div></div>
+        <div class="ob-fact"><div class="ob-fact__k">Phone</div><div class="ob-fact__v">{{ joinee.phone|default:"—" }}</div></div>
+        <div class="ob-fact"><div class="ob-fact__k">Expected joining</div><div class="ob-fact__v">{{ joinee.joining_date|date:"d M Y"|default:"Not set" }}</div></div>
+        <div class="ob-fact"><div class="ob-fact__k">Onboarding ref</div><div class="ob-fact__v ob-small">{{ joinee.onboarding_reference }}</div></div>
+    </div>
+</section>
+
+<div class="ob-grid-2">
+    <!-- ============================ E-Code ============================ -->
+    <section class="ob-card ob-reveal">
+        <div class="ob-card__head">
+            <div class="ob-card__title">
+                <span class="ob-icon-badge ob-icon-badge--red">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M14 10h4M14 14h4"/></svg>
+                </span>
+                <div>
+                    <h2>Employee Code</h2>
+                    <p>Entered manually until PeopleStrong sync is available.</p>
+                </div>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'onboarding:update_employee_code' joinee.id %}">
+            {% csrf_token %}
+            <div class="ob-field">
+                <label class="ob-label" for="employee_code">E-Code</label>
+                <input class="ob-input" id="employee_code" name="employee_code"
+                       value="{{ joinee.employee_code }}" required autocomplete="off"
+                       placeholder="Enter after HR generates the code">
+            </div>
+            <div class="ob-form-actions" style="margin-top:14px">
+                <button class="ob-btn" type="submit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+                    <span>Save Employee Code</span>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- ============================ Joining kit ============================ -->
+    <section class="ob-card ob-reveal">
+        <div class="ob-card__head">
+            <div class="ob-card__title">
+                <span class="ob-icon-badge ob-icon-badge--violet">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+                </span>
+                <div>
+                    <h2>Joining Kit &amp; Assets</h2>
+                    <p>Manager asset request</p>
+                </div>
+            </div>
+        </div>
+
+        {% if joinee.employee_code %}
+            {% with kit_request=joinee.joining_kit_requests.first %}
+                {% if kit_request %}
+                    <div class="ob-tags" style="margin-bottom:12px">
+                        <span class="ob-pill ob-pill--{{ kit_request.status }}">{{ kit_request.get_status_display }}</span>
+                    </div>
+                    <p class="ob-muted ob-small" style="margin-bottom:12px">Manager · {{ kit_request.manager_email }}</p>
+
+                    {% if kit_request.selected_assets %}
+                        <div class="ob-tags">
+                            {% for key in kit_request.selected_assets %}
+                                <span class="ob-pill ob-pill--blue ob-pill--plain" data-asset-label="{{ key }}">{{ key }}</span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="ob-muted">The manager has not submitted asset selections yet.</p>
+                    {% endif %}
+
+                    <div class="ob-form-actions">
+                        <a class="ob-btn ob-btn--block" href="{% url 'onboarding:joining_kit_detail' kit_request.id %}">
+                            <span>View Joining Kit Request</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="ob-callout ob-callout--green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
+                        <div>The E-Code is available. You can now send the asset form to the manager.</div>
+                    </div>
+
+                    <form method="post" action="{% url 'onboarding:create_joining_kit_request' joinee.id %}"
+                          data-confirm="The asset form for {{ joinee.full_name }} will be sent to the reporting manager."
+                          data-confirm-title="Send asset form?"
+                          data-confirm-ok="Send to manager">
+                        {% csrf_token %}
+                        <input type="hidden" name="trigger_joining_kit" value="yes">
+                        <button class="ob-btn ob-btn--red ob-btn--block" type="submit">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>
+                            <span>Send Asset Form to Manager</span>
+                        </button>
+                    </form>
+                {% endif %}
+            {% endwith %}
+        {% else %}
+            <div class="ob-callout ob-callout--amber" style="margin:0">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                <div>Save the Employee Code first to enable the Joining Kit request.</div>
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<!-- ============================ Documents ============================ -->
+<section class="ob-card ob-reveal">
+    <div class="ob-card__head" style="align-items:center">
+        <div class="ob-card__title">
+            <span class="ob-icon-badge ob-icon-badge--green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
+            </span>
+            <div>
+                <h2>Document verification</h2>
+                <p>{{ completed_documents }} of {{ total_documents }} applicable documents verified</p>
+            </div>
+        </div>
+        <div class="ob-ring" data-progress="{{ progress }}" style="width:84px;height:84px">
+            <strong style="font-size:18px">{{ progress }}%</strong>
+        </div>
+    </div>
+
+    <div class="ob-bar" data-progress="{{ progress }}" style="margin-bottom:22px"><span></span></div>
+
+    {% for doc in documents %}
+        <div class="ob-doc">
+            <div>
+                <div style="font-weight:800;color:var(--ob-ink)">{{ doc.document_type.name }}</div>
+                <div class="ob-muted ob-small">
+                    {{ doc.document_type.get_category_display }}
+                    {% if doc.updated_by %} · Updated by {{ doc.updated_by.get_username }}{% endif %}
+                </div>
+            </div>
+
+            <div>
+                <span class="ob-pill ob-pill--{{ doc.status }}">{{ doc.get_status_display }}</span>
+            </div>
+
+            <form class="ob-doc__form" method="post" action="{% url 'onboarding:update_document' doc.id %}">
+                {% csrf_token %}
+                <label class="ob-sr-only" for="status-{{ doc.id }}">Status</label>
+                <select class="ob-select" id="status-{{ doc.id }}" name="status">
+                    {% for value, label in document_status_choices %}
+                        <option value="{{ value }}" {% if doc.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <label class="ob-sr-only" for="remarks-{{ doc.id }}">Remarks</label>
+                <input class="ob-input" id="remarks-{{ doc.id }}" name="remarks" maxlength="500"
+                       value="{{ doc.remarks }}" placeholder="Remarks (optional)">
+                <button class="ob-btn ob-btn--soft ob-btn--sm" type="submit">Save</button>
+            </form>
+        </div>
+    {% empty %}
+        <div class="ob-empty">
+            <div class="ob-empty__art">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            </div>
+            <h3>No document requirements found</h3>
+            <p>Document types can be added from Django admin.</p>
+        </div>
+    {% endfor %}
+</section>
+
+{% endblock %}
+
+<!-- 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -434,4 +638,4 @@
     </section>
 </main>
 </body>
-</html>
+</html> -->

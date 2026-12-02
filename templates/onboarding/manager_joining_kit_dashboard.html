@@ -1,4 +1,158 @@
-<!DOCTYPE html>
+{% extends "onboarding/base_onboarding.html" %}
+
+{% block title %}Onboarding Asset Requests{% endblock %}
+{% block workspace %}Manager Workspace{% endblock %}
+
+{% block content %}
+{% now "Y-m-d" as today %}
+
+<section class="ob-hero ob-reveal">
+    <div>
+        <div class="ob-eyebrow">Manager Workspace</div>
+        <h1>Your new joiners</h1>
+        <p>
+            HR has shared these asset forms with you. Assets are pre-selected
+            from each joiner's level, grade and department. Review them, adjust
+            if needed, then raise the Service Excellence tickets.
+        </p>
+    </div>
+</section>
+
+<div data-list-scope>
+    <section class="ob-stats ob-stats--3">
+        <div class="ob-stat ob-reveal">
+            <div class="ob-stat__icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>
+            </div>
+            <div class="ob-stat__num" data-count-for="all">{{ joining_kit_requests|length }}</div>
+            <div class="ob-stat__label">Assigned to you</div>
+        </div>
+        <div class="ob-stat ob-stat--amber ob-reveal">
+            <div class="ob-stat__icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </div>
+            <div class="ob-stat__num" data-count-for="pending">0</div>
+            <div class="ob-stat__label">Need your action</div>
+        </div>
+        <div class="ob-stat ob-stat--green ob-reveal">
+            <div class="ob-stat__icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>
+            </div>
+            <div class="ob-stat__num" data-count-for="done">0</div>
+            <div class="ob-stat__label">Submitted</div>
+        </div>
+    </section>
+
+    {% if joining_kit_requests %}
+        <div class="ob-toolbar ob-reveal">
+            <label class="ob-search">
+                <span class="ob-sr-only">Search requests</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                <input class="ob-input" type="search" data-list-search placeholder="Search name, E-Code, department…">
+            </label>
+
+            <div class="ob-filters" role="group" aria-label="Filter requests">
+                <button class="ob-filter is-active" type="button" data-list-filter="all" aria-pressed="true">
+                    All <span class="ob-filter__count" data-count-for="all">0</span>
+                </button>
+                <button class="ob-filter" type="button" data-list-filter="pending" aria-pressed="false">
+                    Action needed <span class="ob-filter__count" data-count-for="pending">0</span>
+                </button>
+                <button class="ob-filter" type="button" data-list-filter="done" aria-pressed="false">
+                    Submitted <span class="ob-filter__count" data-count-for="done">0</span>
+                </button>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="ob-req-grid" data-list>
+        {% for item in joining_kit_requests %}
+            {% with j=item.joinee %}
+            <article class="ob-req ob-reveal" data-item data-status="{{ item.status }}"
+                     data-state="{% if item.status == 'pending' %}pending{% else %}done{% endif %}"
+                     data-search="{{ j.full_name|lower }} {{ j.employee_code|lower }} {{ j.department|lower }} {{ j.designation|lower }} {{ j.level|lower }} {{ j.grade|lower }}">
+
+                <div class="ob-req__top">
+                    <div class="ob-person">
+                        <span class="ob-avatar" data-avatar="{{ j.full_name }}"></span>
+                        <div style="min-width:0">
+                            <span class="ob-person__name">{{ j.full_name }}</span>
+                            <div class="ob-person__sub">{{ j.designation|default:"Designation not set" }}</div>
+                        </div>
+                    </div>
+                    <span class="ob-pill ob-pill--{{ item.status }}">{{ item.get_status_display }}</span>
+                </div>
+
+                <div class="ob-tags">
+                    <span class="ob-tag">E-Code <b>{{ j.employee_code|default:"—" }}</b></span>
+                    <span class="ob-tag">Level <b>{{ j.level|default:"—" }}</b></span>
+                    <span class="ob-tag">Grade <b>{{ j.grade|default:"—" }}</b></span>
+                    {% if j.department %}<span class="ob-tag">{{ j.department }}</span>{% endif %}
+                    {% if j.plant_location %}<span class="ob-tag">{{ j.plant_location }}</span>{% endif %}
+                </div>
+
+                {% if item.selected_assets %}
+                    <div class="ob-tags">
+                        {% for key in item.selected_assets %}
+                            <span class="ob-pill ob-pill--blue ob-pill--plain" data-asset-label="{{ key }}">{{ key }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="ob-req__foot">
+                    <span class="ob-countdown">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                        {% if j.joining_date %}
+                            {% with jd=j.joining_date|date:"Y-m-d" %}
+                                {% if jd == today %}
+                                    Joins today
+                                {% elif jd > today %}
+                                    Joins on {{ j.joining_date|date:"d M Y" }}
+                                {% else %}
+                                    Joined {{ j.joining_date|date:"d M Y" }}
+                                {% endif %}
+                            {% endwith %}
+                        {% else %}
+                            Joining date not set
+                        {% endif %}
+                    </span>
+
+                    <a class="ob-btn ob-btn--sm {% if item.status != 'pending' %}ob-btn--ghost{% endif %}"
+                       href="{% url 'onboarding:joining_kit_detail' item.id %}">
+                        {% if item.status == "pending" and not item.selected_assets %}
+                            Select Assets
+                        {% elif item.status == "pending" %}
+                            Continue
+                        {% else %}
+                            View Request
+                        {% endif %}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    </a>
+                </div>
+            </article>
+            {% endwith %}
+        {% empty %}
+            <div class="ob-card ob-reveal" style="grid-column:1/-1">
+                <div class="ob-empty">
+                    <div class="ob-empty__art">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg>
+                    </div>
+                    <h3>No requests assigned</h3>
+                    <p>New requests will appear here once HR sends an asset form.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="ob-card ob-empty" data-list-empty hidden>
+        <h3>No matching requests</h3>
+        <p>Try a different search or filter.</p>
+    </div>
+</div>
+
+{% endblock %}
+
+<!-- <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -143,4 +297,4 @@
     {% endfor %}
 </main>
 </body>
-</html>
+</html> -->

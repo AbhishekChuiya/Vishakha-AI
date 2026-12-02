@@ -50,8 +50,13 @@ urlpatterns = [
         name="refresh_joining_kit_ticket_status",
     ),
     path(
-    "joining-kit/<int:request_id>/submit/",
-    views.submit_joining_kit_request,
-    name="submit_joining_kit_request",
+        "joining-kit/<int:request_id>/submit/",
+        views.submit_joining_kit_request,
+        name="submit_joining_kit_request",
+    ),
+    path(
+        "document/<int:document_id>/update/",
+        views.update_document,
+        name="update_document",
     ),
 ]
