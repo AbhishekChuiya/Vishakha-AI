@@ -59,4 +59,9 @@ urlpatterns = [
         views.update_document,
         name="update_document",
     ),
+    path(
+        "joining-kit/<int:request_id>/resend-email/",
+        views.resend_joining_kit_email,
+        name="resend_joining_kit_email",
+    ),
 ]

@@ -1,0 +1,22 @@
+Dear Manager,
+
+{{ hr_name }} (HR) has submitted a Joining Kit asset form for a new joiner reporting to you.
+
+Employee     : {{ joinee.full_name }}
+E-Code       : {{ joinee.employee_code }}
+Designation  : {{ joinee.designation|default:"-" }}
+Department   : {{ joinee.department|default:"-" }}
+Level / Grade: {{ joinee.level|default:"-" }} / {{ joinee.grade|default:"-" }}
+Location     : {{ joinee.plant_location|default:"-" }}
+Joining date : {{ joinee.joining_date|date:"d M Y"|default:"Not set" }}
+
+Recommended assets (you can change these):
+{% for label in recommended_labels %}  - {{ label }}
+{% empty %}  - No automatic recommendation; please select manually.
+{% endfor %}
+Please go to the link below to select the assets:
+{{ form_url }}
+
+Regards,
+Vishakha AI · HR Operations
+(This is an automated email. Reply to reach {{ hr_email }}.)

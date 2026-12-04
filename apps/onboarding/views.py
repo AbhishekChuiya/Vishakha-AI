@@ -1,6 +1,7 @@
 from django.utils import timezone
 from .models import JoiningKitRequest
-
+from django.contrib import messages
+from apps.onboarding.services.notifications import send_asset_form_email
 from datetime import datetime
 from io import BytesIO
 from ai.tools.ticketing.ticketing_tool import TicketingTool
@@ -478,6 +479,12 @@ def get_recommended_assets(joinee):
     return recommended
 
 
+# ---- add near the other imports at the top of apps/onboarding/views.py ----
+from django.contrib import messages
+from apps.onboarding.services.notifications import send_asset_form_email
+
+
+# ---- REPLACE the existing create_joining_kit_request function ----
 @login_required
 @require_POST
 def create_joining_kit_request(request, joinee_id):
@@ -516,10 +523,57 @@ def create_joining_kit_request(request, joinee_id):
         requested_by=request.user,
     )
 
+    _email_manager(request, joining_kit_request)
+
     return redirect(
         "onboarding:joining_kit_detail",
         request_id=joining_kit_request.pk,
     )
+
+
+
+# ---- ADD these two new functions (anywhere below the one above) ----
+def _email_manager(request, joining_kit_request):
+    labels = dict(ASSET_OPTIONS)
+    recommended_labels = [
+        labels.get(key, key)
+        for key in get_recommended_assets(joining_kit_request.joinee)
+    ]
+
+    if send_asset_form_email(request, joining_kit_request, recommended_labels):
+        messages.success(
+            request,
+            f"Asset form sent. An email was sent to "
+            f"{joining_kit_request.manager_email}.",
+        )
+    else:
+        messages.warning(
+            request,
+            "Asset form created, but the email to the manager could not "
+            "be sent. Check the email settings, then use 'Resend email'.",
+        )
+
+
+@login_required
+@require_POST
+def resend_joining_kit_email(request, request_id):
+    require_hr(request.user)
+
+    joining_kit_request = get_object_or_404(
+        JoiningKitRequest.objects.select_related("joinee"),
+        pk=request_id,
+    )
+
+    if joining_kit_request.status != "pending":
+        messages.info(request, "This request is already submitted.")
+    else:
+        _email_manager(request, joining_kit_request)
+
+    return redirect(
+        "onboarding:joining_kit_detail",
+        request_id=joining_kit_request.pk,
+    )
+
 @login_required
 def manager_joining_kit_dashboard(request):
     if not is_joining_kit_manager(request.user):

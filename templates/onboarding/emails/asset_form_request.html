@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#f3f5fa;font-family:Segoe UI,Arial,sans-serif;color:#0f1b2d;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5fa;padding:24px 12px;">
+<tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e3e7ef;">
+
+  <tr><td style="background:linear-gradient(135deg,#1f4fd1,#6a3df0);background-color:#1f4fd1;padding:24px 28px;color:#ffffff;">
+    <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.85;">Vishakha AI · Onboarding</div>
+    <div style="font-size:22px;font-weight:800;margin-top:6px;">Joining Kit asset form</div>
+    <div style="font-size:14px;opacity:.9;margin-top:4px;">Action required: please select assets</div>
+  </td></tr>
+
+  <tr><td style="padding:24px 28px 8px;font-size:14px;line-height:1.6;">
+    Dear Manager,<br><br>
+    <b>{{ hr_name }}</b> (HR) has submitted a Joining Kit asset form for a new joiner reporting to you.
+  </td></tr>
+
+  <tr><td style="padding:8px 28px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border:1px solid #e3e7ef;border-radius:12px;">
+      <tr><td style="padding:10px 14px;color:#74809a;width:40%;border-bottom:1px solid #eef1f6;">Employee</td><td style="padding:10px 14px;font-weight:700;border-bottom:1px solid #eef1f6;">{{ joinee.full_name }}</td></tr>
+      <tr><td style="padding:10px 14px;color:#74809a;border-bottom:1px solid #eef1f6;">E-Code</td><td style="padding:10px 14px;font-weight:700;border-bottom:1px solid #eef1f6;">{{ joinee.employee_code }}</td></tr>
+      <tr><td style="padding:10px 14px;color:#74809a;border-bottom:1px solid #eef1f6;">Designation</td><td style="padding:10px 14px;border-bottom:1px solid #eef1f6;">{{ joinee.designation|default:"—" }}</td></tr>
+      <tr><td style="padding:10px 14px;color:#74809a;border-bottom:1px solid #eef1f6;">Department</td><td style="padding:10px 14px;border-bottom:1px solid #eef1f6;">{{ joinee.department|default:"—" }}</td></tr>
+      <tr><td style="padding:10px 14px;color:#74809a;border-bottom:1px solid #eef1f6;">Level / Grade</td><td style="padding:10px 14px;border-bottom:1px solid #eef1f6;">{{ joinee.level|default:"—" }} / {{ joinee.grade|default:"—" }}</td></tr>
+      <tr><td style="padding:10px 14px;color:#74809a;border-bottom:1px solid #eef1f6;">Location</td><td style="padding:10px 14px;border-bottom:1px solid #eef1f6;">{{ joinee.plant_location|default:"—" }}</td></tr>
+      <tr><td style="padding:10px 14px;color:#74809a;">Joining date</td><td style="padding:10px 14px;font-weight:700;">{{ joinee.joining_date|date:"d M Y"|default:"Not set" }}</td></tr>
+    </table>
+  </td></tr>
+
+  <tr><td style="padding:16px 28px 4px;font-size:14px;">
+    <b>Recommended assets</b> <span style="color:#74809a;">(based on level &amp; grade — you can change these)</span>
+    <div style="margin-top:10px;">
+      {% for label in recommended_labels %}
+        <span style="display:inline-block;margin:0 6px 6px 0;padding:6px 12px;border-radius:999px;background:#e8eeff;color:#1f4fd1;font-weight:700;font-size:13px;">{{ label }}</span>
+      {% empty %}
+        <span style="color:#a15c00;">No automatic recommendation — please select manually.</span>
+      {% endfor %}
+    </div>
+  </td></tr>
+
+  <tr><td align="center" style="padding:22px 28px 8px;">
+    <a href="{{ form_url }}" style="display:inline-block;background:#1f4fd1;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 28px;border-radius:12px;">Select Assets &rarr;</a>
+  </td></tr>
+  <tr><td align="center" style="padding:4px 28px 20px;font-size:12px;color:#74809a;">
+    Or open this link: <a href="{{ form_url }}" style="color:#1f4fd1;word-break:break-all;">{{ form_url }}</a>
+  </td></tr>
+
+  <tr><td style="padding:16px 28px;background:#f7f8fc;font-size:12px;color:#74809a;border-top:1px solid #eef1f6;">
+    This is an automated email from Vishakha AI · HR Operations. Reply to this email to reach {{ hr_email }}.
+  </td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>
